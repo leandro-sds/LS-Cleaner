@@ -1,0 +1,4 @@
+# Mantem o fim de linha do Windows nos arquivos que precisam dele
+*.bat   text eol=crlf
+*.iss   text eol=crlf
+*.txt   text eol=crlf

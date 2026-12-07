@@ -1,0 +1,222 @@
+﻿LS Cleaner 1.0.1
+Limpeza segura e acessível para Windows, feita para funcionar bem com o NVDA.
+
+O QUE ELE LIMPA
+Sistema (marcados por padrão):
+- Arquivos temporários do usuário e do Windows (só os com mais de 1 dia)
+- Lixeira
+- Cache de miniaturas
+- Relatórios de erro do Windows
+- Despejos de memória de travamentos, incluindo o MEMORY.DMP
+- Cache de sombreadores do DirectX e da placa de vídeo
+- Arquivos de internet temporários do Windows
+- Cache dos aplicativos da Microsoft Store (só as pastas temporárias)
+- Registros (logs) do Windows com mais de 7 dias
+- Cache de DNS (não libera espaço; resolve sites que não abrem depois de uma
+  mudança de hospedagem ou de provedor)
+Navegadores (marcados): só o cache do Chrome, Edge, Brave, Vivaldi, Opera,
+  Opera GX e Firefox.
+Programas (marcados): só cache e registros temporários dos programas
+  instalados (Discord, Spotify, Teams, WhatsApp, Steam, Zoom, VS Code, pip e
+  npm). Nunca conversas, músicas baixadas, jogos ou configurações.
+Privacidade (desmarcados): cookies, histórico, lista de arquivos recentes e
+  área de transferência (o que está copiado agora e o histórico do Windows+V;
+  os itens fixados no histórico são mantidos).
+Windows avançado (precisa de administrador):
+- Cache da Otimização de Entrega (marcado)
+- Arquivos de instalação e atualização do Windows (marcado)
+- Restos diversos do Windows: ChkDsk, logs do Defender, Hub de Comentários,
+  demonstração de loja (marcado)
+- Arquivos baixados pelo Windows Update (desmarcado)
+- Limpeza de componentes do Windows, DISM (desmarcado; demora de 5 a 30 minutos)
+- Pacotes de drivers antigos (desmarcado; depois de limpar, não dá para voltar
+  um driver para a versão anterior)
+- Windows.old (desmarcado; depois de apagar, não dá para voltar para a versão
+  anterior do Windows)
+
+Os itens do Windows avançado usam as ferramentas oficiais do próprio Windows
+(Limpeza de Disco, DISM e wevtutil). O LS Cleaner nunca apaga arquivos do
+sistema na mão. Os demais itens são arquivos descartáveis, apagados pelo
+próprio LS Cleaner com as proteções descritas mais abaixo.
+
+O QUE ELE NUNCA FAZ
+- Não "limpa o registro". A própria Microsoft não recomenda limpadores de
+  registro: não deixam o computador mais rápido e podem estragar programas.
+  O registro só é tocado pelo desinstalador, nos restos que você marcar, e
+  sempre com cópia antes.
+- Não apaga senhas nem favoritos dos navegadores. Cookies e histórico só
+  quando você marca esses itens.
+- Não toca em Documentos, Downloads, Área de Trabalho, músicas, fotos ou vídeos.
+- Não desinstala nada sozinho: só quando você pede, pela ferramenta
+  Desinstalar programas. Não apaga pontos de restauração nem pacotes de idioma.
+- Não limpa o Prefetch, o cache de fontes, o índice de pesquisa nem a fila de
+  impressão; não "apaga espaço livre com segurança" e não "otimiza a memória
+  RAM": essas opções não ajudam e algumas até atrapalham.
+- Não usa internet, não tem propaganda, não coleta dados e não fica rodando
+  em segundo plano.
+
+COMO USAR
+1. Na lista "Itens para limpar", use as setas para andar e Espaço para marcar
+   ou desmarcar. Cada item começa com o grupo: Sistema, Navegador, Programa,
+   Privacidade ou Windows avançado. A descrição fica no campo seguinte (Tab).
+2. Escolha Analisar (ou F5). Nada é apagado nessa etapa.
+3. Confira o Resultado e escolha Limpar. A confirmação avisa sobre cookies,
+   Windows.old e itens demorados.
+4. Ao final aparece um resumo com o espaço liberado.
+
+Navegadores e programas precisam estar fechados para o cache deles ser limpo.
+Se algum estiver aberto, o item é pulado e o programa avisa. O Edge às vezes
+continua aberto em segundo plano mesmo depois de fechado.
+
+Alguns itens só funcionam no modo administrador. Use o botão
+"Reiniciar como administrador".
+
+AVISOS FALADOS
+Nos itens demorados (Limpeza de Disco do Windows e DISM), o
+LS Cleaner avisa pelo leitor de telas quando o item começa e, a cada 30
+segundos, diz que ainda está trabalhando e há quanto tempo. No DISM ele diz
+também a porcentagem. A barra de status na tela mostra o mesmo, segundo a
+segundo. Sem leitor de telas ativo, nada é falado.
+
+FERRAMENTAS (botão Ferramentas, Alt+F)
+Desinstalar programas:
+  Mostra os programas instalados (os mesmos de "Adicionar ou remover
+  programas") e, em outra lista, os aplicativos do Windows e da Microsoft
+  Store. Digite parte do nome para procurar. Marque com Espaço um ou mais
+  itens e use o botão Desinstalar (ou Delete). Se nada estiver marcado, é
+  desinstalado o item selecionado. Os marcados são desinstalados um de cada
+  vez, com um ponto de restauração só no começo, e o LS Cleaner fala
+  "Desinstalando 2 de 5: nome do programa". Dá para parar a fila a qualquer
+  momento. No final, aparece uma lista única com os restos de todos, com o
+  nome do programa no começo de cada item.
+  Desinstalação silenciosa (desmarcada): quando o programa informa um modo
+  silencioso oficial, ele é removido sem perguntas e o LS Cleaner segue
+  sozinho para o próximo; os outros abrem o desinstalador normal.
+  Como funciona:
+  1. Se marcado, cria um ponto de restauração do Windows antes (modo
+     administrador). O Windows só deixa criar um a cada 24 horas; se já
+     existir um recente, ele é usado.
+  2. Abre o desinstalador oficial do programa. Siga as instruções dele.
+     A janela do LS Cleaner avisa, falando, quando o desinstalador fecha e
+     quando o programa sai da lista de instalados.
+  3. Quando terminar, escolha "Terminou, procurar restos". Por segurança, os
+     restos só são procurados se o programa realmente saiu da lista.
+  4. Os restos aparecem com o nível de certeza: Certeza, Provável ou
+     Parecido. Já vêm marcados só os de certeza que não guardam dados seus
+     (pasta de instalação, pastas em Arquivos de Programas e ProgramData,
+     atalhos quebrados). Pastas de dados do usuário (AppData) e chaves do
+     registro vêm desmarcadas para você decidir.
+  5. Arquivos e pastas vão para a Lixeira. Do registro, só entram chaves com
+     o nome exato do programa ou dentro da chave do fabricante, e antes de
+     apagar uma cópia .reg é salva em %APPDATA%\LS Cleaner\Cópias do registro.
+     Para desfazer, abra a cópia. Há um botão para abrir essa pasta.
+  Nada que ainda é usado por outro programa instalado entra na lista de
+  restos. Se o desinstalador de um programa não existir mais, o LS Cleaner
+  oferece a remoção forçada: só procura os restos, e nada vem marcado.
+  Aplicativos da Microsoft: são removidos só para o seu usuário e podem ser
+  reinstalados pela Loja. Os essenciais (Loja, Segurança do Windows,
+  Instalador de Aplicativos, bibliotecas e partes do sistema) não aparecem.
+  Avisos extras aparecem antes de desinstalar leitores de tela (NVDA, JAWS),
+  drivers e bibliotecas usadas por outros programas. O LS Cleaner não
+  desinstala a si mesmo.
+
+Programas que iniciam com o Windows:
+  Marcado = abre junto com o Windows. Desmarcar só desativa, do mesmo jeito que
+  o Gerenciador de Tarefas: nada é apagado e dá para reativar depois. Programas
+  de todos os usuários só podem ser alterados no modo administrador. Mantenha
+  ativados antivírus, NVDA e drivers de som e de vídeo.
+
+Analisador de disco:
+  Mostra o que ocupa espaço, do maior para o menor, com tamanho e porcentagem.
+  Enter entra na pasta, Backspace volta. Também lista os maiores arquivos
+  encontrados. Dá para abrir no Explorador ou enviar para a Lixeira (com
+  confirmação). Pastas do Windows e de programas não podem ser enviadas.
+
+Arquivos duplicados:
+  Procura arquivos com conteúdo idêntico (comparação de conteúdo, não só de
+  nome). Ignora pastas do Windows, de programas, AppData e de projetos de
+  programação (.git, node_modules, venv). Você marca as cópias que quer
+  apagar, ou usa "Marcar cópias extras", que deixa a cópia mais antiga de cada
+  grupo. Nunca é permitido marcar todas as cópias de um grupo. Tudo vai para
+  a Lixeira, então dá para recuperar.
+
+Arquivo de hibernação:
+  O hiberfil.sys pode ocupar vários gigas. Desligar libera todo o espaço, mas
+  a opção Hibernar e a Inicialização Rápida deixam de funcionar. Reduzir deixa
+  o arquivo bem menor e mantém a Inicialização Rápida. Ligar completo volta
+  tudo ao normal. Usa o comando oficial powercfg e precisa do modo
+  administrador. Quem usa notebook e costuma hibernar deve deixar ligado.
+
+Armazenamento reservado do Windows:
+  O Windows separa uma parte do disco, geralmente uns 7 gigas, só para as
+  atualizações. Desligar devolve esse espaço; as atualizações passam a usar o
+  espaço livre normal, e com o disco quase cheio uma atualização pode falhar.
+  A janela fala a situação atual e só deixa disponível o botão que faz
+  sentido. Se o Windows estiver instalando uma atualização, ele não deixa
+  desligar; espere terminar e tente de novo. Usa o comando oficial DISM e
+  precisa do modo administrador. Pode ser ligado de novo quando quiser.
+  O espaço liberado pode aparecer só depois de reiniciar o computador.
+
+Histórico do Executar (Windows+R):
+  Liga ou desliga o histórico de comandos do Executar e do endereço do
+  Explorador de Arquivos. Desligado, a lista é apagada e o Windows para de
+  guardar comandos novos; o menu Iniciar deixa de mostrar os aplicativos mais
+  usados. É a mesma opção "Melhorar o Iniciar e os resultados da pesquisa" das
+  Configurações do Windows (Privacidade). O LS Cleaner muda só esse valor
+  (Start_TrackProgs), só no seu usuário, sem precisar de administrador. Se a
+  lista antiga continuar aparecendo, saia do Windows e entre de novo.
+
+Sites para manter conectado:
+  Os cookies destes sites não são apagados quando o item Cookies é limpo.
+  Digite só o domínio: google.com (vale para Gmail), youtube.com, github.com.
+
+Limpeza automática agendada:
+  Cria uma tarefa no Agendador de Tarefas do Windows (todo dia, toda semana ou
+  todo mês). No horário, o LS Cleaner limpa os itens marcados sem abrir
+  janela e fecha. Para incluir os itens de administrador, crie o agendamento
+  no modo administrador. Ao desinstalar o programa, o agendamento é removido.
+
+Abrir o registro de limpezas: abre o arquivo descrito abaixo.
+
+REGISTRO DE LIMPEZAS
+Toda limpeza, feita pela janela ou pela limpeza automática, é gravada no
+arquivo %APPDATA%\LS Cleaner\registro.txt, com data, hora e quanto cada item
+liberou. O botão "Salvar relatório" salva o registro da janela onde você
+quiser; a pasta sugerida é a sua pasta Documentos de verdade, mesmo que você
+tenha mudado ela de lugar.
+
+LINHA DE COMANDO
+LSCleaner.exe /auto   limpa os itens marcados sem abrir janela.
+
+PROTEÇÕES DE SEGURANÇA
+- Nunca segue atalhos de pasta (links simbólicos e junctions) nem arquivos do
+  OneDrive que estão só na nuvem.
+- Recusa limpar qualquer pasta importante (perfil do usuário, Windows, Arquivos
+  de Programas, Documentos etc.), mesmo que a variável TEMP esteja errada.
+- Confere de novo cada arquivo antes de apagar e pula arquivos em uso.
+- Cookies e histórico só são alterados com o navegador fechado, depois de
+  conferir que o banco de dados está íntegro, e de forma que ou tudo dá certo
+  ou nada muda.
+- O que vai para a Lixeira só vai se o disco tiver Lixeira. Se um arquivo for
+  grande demais para ela, o Windows avisa antes.
+
+ATALHOS
+F5: Analisar
+Esc: Sair
+As letras sublinhadas dos botões funcionam com Alt.
+
+As escolhas ficam salvas em %APPDATA%\LS Cleaner\config.json.
+
+COMO COMPILAR
+Execute gerar.bat. Ele instala as bibliotecas (wxPython, Nuitka e
+accessible_output2), compila o programa em código de máquina com o Nuitka e,
+se o Inno Setup 6 estiver instalado, gera o instalador na pasta "instalador".
+Se o computador tiver o compilador C++ da Microsoft (Visual Studio Build
+Tools), o Nuitka usa ele; se não tiver, baixa sozinho o compilador Zig. A
+primeira compilação demora de 5 a 20 minutos.
+
+COLABORE
+O LS Cleaner é gratuito e não tem propaganda. Se ele foi útil para você e
+quiser colaborar com o desenvolvedor, acesse:
+https://leandross.com.br/colabore/
+O link também está no fim do menu Ferramentas.
