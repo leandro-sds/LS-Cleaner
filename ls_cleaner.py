@@ -54,17 +54,15 @@ class Janela(wx.Frame):
         lbl_desc = wx.StaticText(painel, label="&Descrição do item selecionado:")
         self.desc = wx.TextCtrl(painel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(-1, 80))
 
+        # No wx, a ordem do Tab segue a ordem em que os controles sao criados.
+        # Por isso eles sao criados exatamente na ordem em que aparecem.
         self.bt_padrao = wx.Button(painel, label="Marcar &padrão")
         self.bt_todos = wx.Button(painel, label="Marcar &todos")
         self.bt_nenhum = wx.Button(painel, label="&Nenhum")
-        self.bt_ferramentas = wx.Button(painel, label="&Ferramentas...")
 
         self.bt_analisar = wx.Button(painel, label="&Analisar")
         self.bt_limpar = wx.Button(painel, label="&Limpar")
         self.bt_cancelar = wx.Button(painel, label="&Cancelar")
-        self.bt_admin = wx.Button(painel, label="Reiniciar como ad&ministrador")
-        self.bt_relatorio = wx.Button(painel, label="&Salvar relatório")
-        self.bt_sair = wx.Button(painel, label="Sai&r")
 
         lbl_res = wx.StaticText(painel, label="Res&ultado:")
         self.res = wx.ListBox(painel, size=(-1, 150))
@@ -74,6 +72,12 @@ class Janela(wx.Frame):
 
         lbl_log = wx.StaticText(painel, label="Re&gistro:")
         self.log = wx.TextCtrl(painel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(-1, 100))
+
+        self.bt_relatorio = wx.Button(painel, label="&Salvar relatório")
+        self.bt_admin = wx.Button(painel, label="Reiniciar como ad&ministrador")
+        self.bt_ferramentas = wx.Button(painel, label="&Ferramentas...")
+        self.bt_ajuda = wx.Button(painel, label="A&juda...")
+        self.bt_sair = wx.Button(painel, label="Sai&r")
 
         if m.ADMIN:
             self.bt_admin.Hide()
@@ -86,12 +90,11 @@ class Janela(wx.Frame):
         s.Add(lbl_desc, 0, wx.LEFT, 8)
         s.Add(self.desc, 0, wx.EXPAND | wx.ALL, 8)
         linha1 = wx.BoxSizer(wx.HORIZONTAL)
-        for b in (self.bt_padrao, self.bt_todos, self.bt_nenhum, self.bt_ferramentas):
+        for b in (self.bt_padrao, self.bt_todos, self.bt_nenhum):
             linha1.Add(b, 0, wx.RIGHT, 6)
         s.Add(linha1, 0, wx.LEFT | wx.BOTTOM, 8)
         linha2 = wx.BoxSizer(wx.HORIZONTAL)
-        for b in (self.bt_analisar, self.bt_limpar, self.bt_cancelar,
-                  self.bt_admin, self.bt_relatorio, self.bt_sair):
+        for b in (self.bt_analisar, self.bt_limpar, self.bt_cancelar):
             linha2.Add(b, 0, wx.RIGHT, 6)
         s.Add(linha2, 0, wx.LEFT | wx.BOTTOM, 8)
         s.Add(lbl_res, 0, wx.LEFT, 8)
@@ -100,6 +103,11 @@ class Janela(wx.Frame):
         s.Add(self.gauge, 0, wx.EXPAND | wx.ALL, 8)
         s.Add(lbl_log, 0, wx.LEFT, 8)
         s.Add(self.log, 1, wx.EXPAND | wx.ALL, 8)
+        linha3 = wx.BoxSizer(wx.HORIZONTAL)
+        for b in (self.bt_relatorio, self.bt_admin, self.bt_ferramentas, self.bt_ajuda,
+                  self.bt_sair):
+            linha3.Add(b, 0, wx.RIGHT, 6)
+        s.Add(linha3, 0, wx.LEFT | wx.BOTTOM, 8)
         painel.SetSizer(s)
 
         self.lista.Bind(wx.EVT_LISTBOX, self._ao_selecionar)
@@ -113,15 +121,18 @@ class Janela(wx.Frame):
         self.bt_cancelar.Bind(wx.EVT_BUTTON, self._cancelar)
         self.bt_admin.Bind(wx.EVT_BUTTON, self._reiniciar_admin)
         self.bt_relatorio.Bind(wx.EVT_BUTTON, self._salvar_relatorio)
+        self.bt_ajuda.Bind(wx.EVT_BUTTON, self._menu_ajuda)
         self.bt_sair.Bind(wx.EVT_BUTTON, lambda e: self.Close())
         self.Bind(wx.EVT_CLOSE, self._ao_fechar)
 
-        ids = wx.NewIdRef(), wx.NewIdRef()
+        ids = wx.NewIdRef(), wx.NewIdRef(), wx.NewIdRef()
         self.Bind(wx.EVT_MENU, self._analisar, id=ids[0])
         self.Bind(wx.EVT_MENU, lambda e: self.Close(), id=ids[1])
+        self.Bind(wx.EVT_MENU, lambda e: self._abrir_leiame(), id=ids[2])
         self.SetAcceleratorTable(wx.AcceleratorTable([
             (wx.ACCEL_NORMAL, wx.WXK_F5, ids[0]),
             (wx.ACCEL_NORMAL, wx.WXK_ESCAPE, ids[1]),
+            (wx.ACCEL_NORMAL, wx.WXK_F1, ids[2]),
         ]))
 
         self._aplicar_config()
@@ -283,8 +294,6 @@ class Janela(wx.Frame):
             ("&Sites para manter conectado (cookies)...", self._abrir_sites),
             ("Limpeza automática a&gendada...", self._abrir_agendar),
             ("Abrir o &registro de limpezas", self._abrir_registro),
-            ("Abrir o &Leia-me", self._abrir_leiame),
-            ("&Colabore com o desenvolvedor (abre o site)", self._abrir_colabore),
         ]
         for texto, func in opcoes:
             item = menu.Append(wx.ID_ANY, texto)
@@ -334,6 +343,24 @@ class Janela(wx.Frame):
         dlg, _ = self._modal(fer.DialogoHistoricoExecutar)
         dlg.Destroy()
         self.bt_ferramentas.SetFocus()
+
+    def _menu_ajuda(self, evt):
+        menu = wx.Menu()
+        opcoes = [
+            ("&Leia-me\tF1", self._abrir_leiame),
+            ("&Colabore com o desenvolvedor (abre o site)", self._abrir_colabore),
+            ("&Sobre o LS Cleaner...", self._abrir_sobre),
+        ]
+        for texto, func in opcoes:
+            item = menu.Append(wx.ID_ANY, texto)
+            self.Bind(wx.EVT_MENU, lambda e, f=func: f(), item)
+        self.PopupMenu(menu, self.bt_ajuda.GetPosition())
+        menu.Destroy()
+
+    def _abrir_sobre(self):
+        dlg, _ = self._modal(fer.DialogoSobre)
+        dlg.Destroy()
+        self.bt_ajuda.SetFocus()
 
     def _abrir_colabore(self):
         leitor.falar("Abrindo a página de colaboração no navegador.")

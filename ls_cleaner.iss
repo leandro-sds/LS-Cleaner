@@ -1,5 +1,5 @@
 ﻿#define MyAppName "LS Cleaner"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.4"
 #define MyAppPublisher "Leandro Souza"
 #define MyAppExeName "LSCleaner.exe"
 
@@ -7,12 +7,13 @@
 AppId={{9A4D7E21-3B6C-4F8A-A1D5-2E7C9B0F6D13}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\LS Cleaner
 DefaultGroupName=LS Cleaner
 DisableProgramGroupPage=yes
 OutputDir=instalador
-OutputBaseFilename=LS_Cleaner_Setup_{#MyAppVersion}
+OutputBaseFilename=LS_Cleaner_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

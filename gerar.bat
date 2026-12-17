@@ -33,8 +33,8 @@ python -m nuitka --standalone --assume-yes-for-downloads ^
   --product-name="LS Cleaner" ^
   --file-description="LS Cleaner - limpeza segura e acessivel do computador" ^
   --copyright="Leandro Souza" ^
-  --file-version=1.0.1.0 ^
-  --product-version=1.0.1.0 ^
+  --file-version=1.0.4.0 ^
+  --product-version=1.0.4.0 ^
   ls_cleaner.py
 if errorlevel 1 (
     echo ERRO na compilacao.
@@ -72,5 +72,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo Pronto! Instalador gerado na pasta "instalador".
+echo Pronto! Instalador gerado: instalador\LS_Cleaner_Setup.exe
 pause

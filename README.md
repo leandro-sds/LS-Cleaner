@@ -10,6 +10,8 @@ tela (NVDA e JAWS).
 O código fica aberto aqui para que qualquer pessoa possa conferir exatamente
 o que o LS Cleaner faz no seu computador.
 
+Página do programa, com o instalador: https://leandross.com.br/programas/ls-cleaner/
+
 ## Princípios de segurança
 
 - Não faz "limpeza do registro" do Windows.

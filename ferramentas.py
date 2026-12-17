@@ -1335,3 +1335,42 @@ class DialogoArmazenamentoReservado(wx.Dialog):
             aviso(self, texto + "\n\nSituação atual: " + novo)
             self.estado.SetFocus()
         self._ler(depois=mostrar_fim)
+
+
+# ======================================================================
+# Sobre
+# ======================================================================
+
+class DialogoSobre(wx.Dialog):
+    def __init__(self, pai):
+        super().__init__(pai, title="Sobre o %s" % m.APP_NOME, size=(560, 360))
+        p = wx.Panel(self)
+        texto = (
+            "%s, versão %s.\n"
+            "Desenvolvido por %s.\n\n"
+            "Limpador de disco seguro, gratuito, sem propaganda e acessível para leitores "
+            "de tela. Não faz limpeza do registro do Windows e, sempre que existe, usa as "
+            "ferramentas oficiais do próprio Windows.\n\n"
+            "O código é aberto, sob a licença GPL versão 3.\n\n"
+            "Página do programa: %s\n"
+            "Colabore com o desenvolvedor: %s"
+        ) % (m.APP_NOME, m.APP_VERSAO, m.APP_AUTOR, m.URL_PROGRAMA, m.URL_COLABORE)
+        lbl = wx.StaticText(p, label="&Sobre:")
+        self.info = wx.TextCtrl(p, value=texto, style=wx.TE_MULTILINE | wx.TE_READONLY,
+                                size=(-1, 220))
+        bt_pagina = wx.Button(p, label="Abrir a &página do programa")
+        bt_fechar = wx.Button(p, wx.ID_CANCEL, "&Fechar")
+        s = wx.BoxSizer(wx.VERTICAL)
+        s.Add(lbl, 0, wx.LEFT | wx.TOP, 8)
+        s.Add(self.info, 1, wx.EXPAND | wx.ALL, 8)
+        l = wx.BoxSizer(wx.HORIZONTAL)
+        l.Add(bt_pagina, 0, wx.RIGHT, 6)
+        l.Add(bt_fechar, 0)
+        s.Add(l, 0, wx.ALL, 8)
+        p.SetSizer(s)
+        bt_pagina.Bind(wx.EVT_BUTTON, self._abrir_pagina)
+        self.info.SetFocus()
+
+    def _abrir_pagina(self, evt):
+        if not wx.LaunchDefaultBrowser(m.URL_PROGRAMA):
+            aviso(self, "Não foi possível abrir o navegador. O endereço é:\n" + m.URL_PROGRAMA)

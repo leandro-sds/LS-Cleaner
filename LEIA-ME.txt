@@ -1,4 +1,4 @@
-﻿LS Cleaner 1.0.1
+﻿LS Cleaner 1.0.4
 Limpeza segura e acessível para Windows, feita para funcionar bem com o NVDA.
 
 O QUE ELE LIMPA
@@ -200,7 +200,22 @@ PROTEÇÕES DE SEGURANÇA
 - O que vai para a Lixeira só vai se o disco tiver Lixeira. Se um arquivo for
   grande demais para ela, o Windows avisa antes.
 
+A JANELA, NA ORDEM DO TAB
+- Itens para limpar e a descrição do item.
+- Marcar padrão, Marcar todos, Nenhum.
+- Analisar, Limpar, Cancelar.
+- Resultado, andamento e Registro.
+- Salvar relatório, Reiniciar como administrador (só aparece fora do modo
+  administrador), Ferramentas, Ajuda e Sair.
+
+AJUDA (botão Ajuda, Alt+J)
+- Leia-me (também abre com F1 em qualquer lugar da janela).
+- Colabore com o desenvolvedor (abre o site).
+- Sobre o LS Cleaner: versão, autor e endereço da página do programa
+  (https://leandross.com.br/programas/ls-cleaner/).
+
 ATALHOS
+F1: Leia-me
 F5: Analisar
 Esc: Sair
 As letras sublinhadas dos botões funcionam com Alt.
@@ -219,4 +234,4 @@ COLABORE
 O LS Cleaner é gratuito e não tem propaganda. Se ele foi útil para você e
 quiser colaborar com o desenvolvedor, acesse:
 https://leandross.com.br/colabore/
-O link também está no fim do menu Ferramentas.
+O link também está no botão Ajuda.

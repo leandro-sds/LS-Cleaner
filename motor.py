@@ -34,8 +34,10 @@ except ImportError:          # permite importar fora do Windows (testes)
     winreg = None
 
 APP_NOME = "LS Cleaner"
-APP_VERSAO = "1.0.1"
+APP_VERSAO = "1.0.4"
 URL_COLABORE = "https://leandross.com.br/colabore/"
+URL_PROGRAMA = "https://leandross.com.br/programas/ls-cleaner/"
+APP_AUTOR = "Leandro Souza"
 # True quando roda como programa compilado (Nuitka ou PyInstaller), e nao pelo Python
 COMPILADO = bool(getattr(sys, "frozen", False) or "__compiled__" in globals())
 
