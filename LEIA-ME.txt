@@ -1,4 +1,4 @@
-﻿LS Cleaner 1.0.4
+﻿LS Cleaner 1.0.5
 Limpeza segura e acessível para Windows, feita para funcionar bem com o NVDA.
 
 O QUE ELE LIMPA
@@ -156,6 +156,21 @@ Armazenamento reservado do Windows:
   desligar; espere terminar e tente de novo. Usa o comando oficial DISM e
   precisa do modo administrador. Pode ser ligado de novo quando quiser.
   O espaço liberado pode aparecer só depois de reiniciar o computador.
+
+Criptografia do disco (BitLocker):
+  Mostra se a criptografia de cada unidade está ligada, desligada ou em
+  andamento, com a porcentagem. No Windows Home ela se chama Criptografia do
+  dispositivo.
+  - Salvar a chave de recuperação: grava num arquivo de texto a chave de 48
+    números que o Windows pode pedir ao ligar. Guarde uma cópia fora do
+    computador. A chave nunca vai para o registro de limpezas.
+  - Desligar: o disco volta ao normal, sem apagar nenhum arquivo. Pode demorar
+    horas, e o Windows continua sozinho. Sem a criptografia, quem pegar o
+    computador consegue ler os arquivos.
+  - Ligar: o LS Cleaner só abre a tela oficial do Windows, que cuida de guardar
+    a chave.
+  Precisa do modo administrador. Em computador de empresa ou escola, fale antes
+  com o responsável pela informática.
 
 Histórico do Executar (Windows+R):
   Liga ou desliga o histórico de comandos do Executar e do endereço do

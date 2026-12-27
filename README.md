@@ -30,8 +30,8 @@ Página do programa, com o instalador: https://leandross.com.br/programas/ls-cle
 - `ls_cleaner.py`: a janela principal.
 - `motor.py`: o motor de limpeza (o que é analisado e apagado, e como).
 - `ferramentas.py`: as ferramentas (programas que iniciam, analisador de disco,
-  duplicados, hibernação, armazenamento reservado, histórico do Executar,
-  limpeza agendada e outras).
+  duplicados, hibernação, armazenamento reservado, BitLocker, histórico do
+  Executar, limpeza agendada e outras).
 - `desinstalador.py` e `desinstalador_motor.py`: o desinstalador de programas,
   com a busca de sobras.
 - `leitor.py`: a fala pelo leitor de telas.

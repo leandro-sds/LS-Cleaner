@@ -290,6 +290,7 @@ class Janela(wx.Frame):
             ("Arquivos &duplicados...", self._abrir_duplicados),
             ("Arquivo de &hibernação...", self._abrir_hibernacao),
             ("Armazenamento reser&vado do Windows...", self._abrir_reservado),
+            ("&Criptografia do disco (BitLocker)...", self._abrir_bitlocker),
             ("Histórico do E&xecutar (Windows+R)...", self._abrir_historico_executar),
             ("&Sites para manter conectado (cookies)...", self._abrir_sites),
             ("Limpeza automática a&gendada...", self._abrir_agendar),
@@ -336,6 +337,11 @@ class Janela(wx.Frame):
 
     def _abrir_reservado(self):
         dlg, _ = self._modal(fer.DialogoArmazenamentoReservado)
+        dlg.Destroy()
+        self.bt_ferramentas.SetFocus()
+
+    def _abrir_bitlocker(self):
+        dlg, _ = self._modal(fer.DialogoBitLocker)
         dlg.Destroy()
         self.bt_ferramentas.SetFocus()
 

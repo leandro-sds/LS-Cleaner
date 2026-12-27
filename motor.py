@@ -34,7 +34,7 @@ except ImportError:          # permite importar fora do Windows (testes)
     winreg = None
 
 APP_NOME = "LS Cleaner"
-APP_VERSAO = "1.0.4"
+APP_VERSAO = "1.0.5"
 URL_COLABORE = "https://leandross.com.br/colabore/"
 URL_PROGRAMA = "https://leandross.com.br/programas/ls-cleaner/"
 APP_AUTOR = "Leandro Souza"
@@ -1239,6 +1239,237 @@ def cat_cleanmgr(chave, nome, descricao, handlers, pastas_medir, padrao, alterna
 
     return Categoria(chave, "Windows avançado", nome, descricao, padrao=padrao, admin=True,
                      tipo="custom", f_analisar=analisar, f_limpar=limpar, demorado=True)
+
+
+# ----------------------------------------------------------------------
+# Criptografia do disco: BitLocker (ferramenta, nao e limpeza)
+# Usa a interface oficial do Windows (WMI, classe Win32_EncryptableVolume),
+# que responde com numeros e por isso funciona em qualquer idioma.
+# O LS Cleaner le a situacao, desliga e salva a chave. Para LIGAR, so abre a
+# tela do Windows, que cuida de guardar a chave de recuperacao.
+# A chave nunca vai para o registro de limpezas.
+# ----------------------------------------------------------------------
+
+_PS_BDE = ("$ErrorActionPreference='Stop'; "
+           "$vs = Get-CimInstance -Namespace 'root/CIMV2/Security/MicrosoftVolumeEncryption' "
+           "-ClassName Win32_EncryptableVolume; ")
+
+_PS_BDE_LISTA = _PS_BDE + (
+    "foreach ($v in $vs) { if ($v.DriveLetter) { "
+    "$t = Invoke-CimMethod -InputObject $v -MethodName GetLockStatus; "
+    "$c = Invoke-CimMethod -InputObject $v -MethodName GetConversionStatus "
+    "-Arguments @{PrecisionFactor=[uint32]0}; "
+    "$p = Invoke-CimMethod -InputObject $v -MethodName GetProtectionStatus; "
+    "'LSV|{0}|{1}|{2}|{3}|{4}|{5}' -f $v.DriveLetter, $t.LockStatus, $c.ReturnValue, "
+    "$c.ConversionStatus, $c.EncryptionPercentage, $p.ProtectionStatus } }; 'LSFIM'")
+
+_PS_BDE_DESLIGAR = _PS_BDE + (
+    "$v = $vs | Where-Object { $_.DriveLetter -eq '%s' }; "
+    "$r = Invoke-CimMethod -InputObject $v -MethodName Decrypt; "
+    "'LSR|{0}' -f $r.ReturnValue")
+
+_PS_BDE_CHAVE = _PS_BDE + (
+    "$v = $vs | Where-Object { $_.DriveLetter -eq '%s' }; "
+    "$k = Invoke-CimMethod -InputObject $v -MethodName GetKeyProtectors "
+    "-Arguments @{KeyProtectorType=[uint32]3}; "
+    "foreach ($id in $k.VolumeKeyProtectorID) { "
+    "$n = Invoke-CimMethod -InputObject $v -MethodName GetKeyProtectorNumericalPassword "
+    "-Arguments @{VolumeKeyProtectorID=$id}; "
+    "'LSK|{0}|{1}' -f $id, $n.NumericalPassword }; 'LSFIM'")
+
+
+def _powershell(script, timeout=180):
+    exe = os.path.join(P["system"], "WindowsPowerShell", "v1.0", "powershell.exe")
+    r = rodar([exe, "-NoProfile", "-NonInteractive", "-Command", script], timeout=timeout)
+    return (r.stdout.decode("ascii", errors="ignore"),
+            r.stderr.decode(_oem(), errors="ignore"))
+
+
+class UnidadeBitLocker:
+    """Situacao de uma unidade. situacao: 'off', 'on', 'sem_protecao', 'ligando',
+    'desligando', 'ligando_pausa', 'desligando_pausa', 'trancada' ou 'erro'."""
+
+    def __init__(self, letra, situacao, porcento=0):
+        self.letra = letra
+        self.situacao = situacao
+        self.porcento = porcento      # quanto do disco esta criptografado
+        self.sistema = letra.upper() == str(P.get("drive_sistema", ""))[:2].upper()
+
+    def pode_desligar(self):
+        return self.situacao in ("on", "sem_protecao", "ligando", "ligando_pausa",
+                                 "desligando_pausa")
+
+    def pode_ligar(self):
+        return self.situacao in ("off", "sem_protecao")
+
+    def pode_salvar_chave(self):
+        return self.situacao in ("on", "sem_protecao", "ligando", "ligando_pausa")
+
+    def criptografada(self):
+        return self.situacao not in ("off", "erro")
+
+    def texto(self):
+        nome = "Unidade %s%s" % (self.letra[0], " (Windows)" if self.sistema else "")
+        frases = {
+            "off": "criptografia desligada",
+            "on": "criptografia ligada",
+            "sem_protecao": "disco criptografado, mas com a proteção suspensa ou ainda não ativada",
+            "ligando": "criptografando, %d%% pronto" % self.porcento,
+            "desligando": "desligando a criptografia, %d%% pronto" % (100 - self.porcento),
+            "ligando_pausa": "criptografia em pausa, %d%% pronto" % self.porcento,
+            "desligando_pausa": "desligamento em pausa, %d%% pronto" % (100 - self.porcento),
+            "trancada": "trancada; abra a unidade no Explorador de Arquivos com a senha ou a chave",
+            "erro": "não foi possível ler a situação",
+        }
+        return "%s: %s" % (nome, frases[self.situacao])
+
+
+def _ler_unidades_bitlocker(texto):
+    unidades = []
+    for linha in texto.splitlines():
+        partes = linha.strip().split("|")
+        if partes[0] != "LSV" or len(partes) != 7:
+            continue
+        letra = partes[1].upper()
+        if not re.match(r"^[A-Z]:$", letra):
+            continue
+
+        def num(v):
+            return int(v) if v.isdigit() else None
+        tranca, codigo, conv, pct, prot = [num(v) for v in partes[2:]]
+        if tranca == 1:
+            sit = "trancada"
+        elif codigo != 0 or conv is None:
+            sit = "erro"
+        elif conv == 1:
+            sit = "on" if prot == 1 else "sem_protecao"
+        else:
+            sit = {0: "off", 2: "ligando", 3: "desligando", 4: "ligando_pausa",
+                   5: "desligando_pausa"}.get(conv, "erro")
+        unidades.append(UnidadeBitLocker(letra, sit, pct or 0))
+    unidades.sort(key=lambda u: (not u.sistema, u.letra))
+    return unidades
+
+
+def estado_bitlocker():
+    """Retorna (estado, unidades, detalhe). estado: 'ok', 'sem_admin', 'sem_suporte' ou
+    'erro'. So le, nao muda nada."""
+    if not ADMIN:
+        return "sem_admin", [], ""
+    try:
+        saida, erro = _powershell(_PS_BDE_LISTA)
+    except Exception as e:
+        return "erro", [], str(e)
+    unidades = _ler_unidades_bitlocker(saida)
+    if unidades:
+        return "ok", unidades, ""
+    if "LSFIM" in saida or "0x8004100e" in erro.lower() or "0x80041010" in erro.lower():
+        return "sem_suporte", [], ""
+    return "erro", [], " ".join(erro.split())[:300]
+
+
+def texto_estado_bitlocker(estado, detalhe=""):
+    if estado == "sem_admin":
+        return ("Não dá para ver nem alterar sem o modo administrador. Reinicie o LS Cleaner "
+                "como administrador.")
+    if estado == "sem_suporte":
+        return "Este computador não tem unidades que possam usar o BitLocker."
+    return ("Não foi possível ler a situação. %s" % detalhe).strip()
+
+
+def desligar_bitlocker(letra):
+    """Manda o Windows descriptografar a unidade. Retorna (ok, mensagem). O comando
+    volta na hora; o Windows continua o trabalho sozinho."""
+    if not re.match(r"^[A-Z]:$", letra):
+        return False, "Unidade inválida."
+    try:
+        saida, erro = _powershell(_PS_BDE_DESLIGAR % letra)
+    except Exception as e:
+        return False, str(e)
+    mt = re.search(r"LSR\|(\d+)", saida)
+    if not mt:
+        return False, " ".join(erro.split())[:300]
+    codigo = int(mt.group(1))
+    if codigo == 0:
+        return True, ""
+    if codigo == 0x80310000:
+        return False, ("A unidade está trancada. Abra ela no Explorador de Arquivos com a "
+                       "senha ou a chave de recuperação e tente de novo.")
+    if codigo == 0x80310029:
+        return False, ("Esta unidade guarda as chaves que abrem outras unidades "
+                       "automaticamente. Desligue primeiro a criptografia das outras "
+                       "unidades e, quando terminar, desligue a desta.")
+    return False, "O Windows recusou o pedido (código 0x%08X)." % codigo
+
+
+def chaves_bitlocker(letra):
+    """Retorna (lista de (identificacao, chave de 48 numeros), mensagem de erro)."""
+    if not re.match(r"^[A-Z]:$", letra):
+        return [], "Unidade inválida."
+    try:
+        saida, erro = _powershell(_PS_BDE_CHAVE % letra)
+    except Exception as e:
+        return [], str(e)
+    chaves = re.findall(r"LSK\|(\{[0-9A-Fa-f-]+\})\|(\d{6}(?:-\d{6}){7})", saida)
+    if not chaves and "LSFIM" not in saida:
+        return [], " ".join(erro.split())[:300] or "O Windows não respondeu."
+    return chaves, ""
+
+
+def texto_arquivo_chave(letra, chaves, computador, quando):
+    linhas = ["CHAVE DE RECUPERAÇÃO DO BITLOCKER", "",
+              "Computador: %s" % computador,
+              "Unidade: %s" % letra,
+              "Salva em: %s" % quando, ""]
+    for i, (ident, chave) in enumerate(chaves, 1):
+        if len(chaves) > 1:
+            linhas.append("CHAVE %d DE %d" % (i, len(chaves)))
+        linhas += ["Identificação: %s" % ident.strip("{}"),
+                   "Chave de recuperação: %s" % chave, "",
+                   "A mesma chave, em grupos, para ditar ou digitar:"]
+        linhas += ["Grupo %d: %s" % (n, g) for n, g in enumerate(chave.split("-"), 1)]
+        linhas.append("")
+    linhas += ["COMO USAR",
+               "Se o computador ligar numa tela pedindo a chave de recuperação, compare a",
+               "identificação que aparece na tela com a deste arquivo e digite os 48 números.",
+               "", "CUIDADOS",
+               "- Guarde uma cópia fora deste computador: em um pen drive ou impressa.",
+               "- Quem tiver esta chave consegue abrir o disco. Não mostre para ninguém em",
+               "  quem você não confia.",
+               "- Se você desligar a criptografia e ligar de novo, a chave muda. Salve a nova."]
+    return "\r\n".join(linhas) + "\r\n"
+
+
+def salvar_chave_bitlocker(caminho, texto):
+    """Grava e confere lendo de volta. Levanta OSError se algo der errado."""
+    with open(caminho, "w", encoding="utf-8-sig", newline="") as f:
+        f.write(texto)
+        f.flush()
+        os.fsync(f.fileno())
+    with open(caminho, encoding="utf-8-sig", newline="") as f:
+        if f.read() != texto:
+            raise OSError("o arquivo gravado não confere")
+
+
+def abrir_tela_bitlocker():
+    """Abre a tela oficial do Windows para ligar a criptografia. Retorna True se abriu."""
+    edicao = ""
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", 0,
+                            winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as k:
+            edicao = str(winreg.QueryValueEx(k, "EditionID")[0])
+    except Exception:
+        pass
+    try:
+        if edicao.lower().startswith("core"):      # Windows Home
+            os.startfile("ms-settings:deviceencryption")
+        else:
+            subprocess.Popen([os.path.join(P["system"], "control.exe"), "/name",
+                              "Microsoft.BitLockerDriveEncryption"])
+        return True
+    except Exception:
+        return False
 
 
 def _oem():

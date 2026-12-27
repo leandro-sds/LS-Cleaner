@@ -1,5 +1,5 @@
 ﻿#define MyAppName "LS Cleaner"
-#define MyAppVersion "1.0.4"
+#define MyAppVersion "1.0.5"
 #define MyAppPublisher "Leandro Souza"
 #define MyAppExeName "LSCleaner.exe"
 

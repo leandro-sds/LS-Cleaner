@@ -1338,6 +1338,225 @@ class DialogoArmazenamentoReservado(wx.Dialog):
 
 
 # ======================================================================
+# Criptografia do disco (BitLocker)
+# ======================================================================
+
+class DialogoBitLocker(wx.Dialog):
+    def __init__(self, pai):
+        super().__init__(pai, title="Criptografia do disco (BitLocker)", size=(680, 540))
+        self.ocupado = False
+        self.unidades = []
+        p = wx.Panel(self)
+        # A ordem do Tab segue a ordem de criacao dos controles.
+        lbl = wx.StaticText(p, label="&Unidades e situação:")
+        self.lista = wx.ListBox(p, size=(-1, 90))
+        lbl_info = wx.StaticText(p, label="&Explicação:")
+        self.info = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(-1, 210), value=(
+            "O BitLocker embaralha o disco para que ninguém leia os seus arquivos se o "
+            "computador for roubado. No Windows Home ele se chama Criptografia do "
+            "dispositivo. Em muitos computadores ele já vem ligado.\n\n"
+            "Salvar a chave de recuperação: grava num arquivo de texto a chave de 48 números. "
+            "O Windows pode pedir essa chave ao ligar, por exemplo depois de uma mudança na "
+            "BIOS ou nas peças. Sem ela, os arquivos se perdem. Guarde uma cópia fora deste "
+            "computador.\n\n"
+            "Desligar: o disco volta ao normal e nenhum arquivo é apagado. Pode demorar horas. "
+            "Você pode fechar o LS Cleaner, usar e até desligar o computador, que o Windows "
+            "continua depois. Sem a criptografia, quem pegar o computador consegue ler os "
+            "arquivos.\n\n"
+            "Ligar: o LS Cleaner só abre a tela oficial do Windows, que cuida de guardar a "
+            "chave. No Windows Home, se o computador não for compatível, essa opção não "
+            "aparece nas Configurações.\n\n"
+            "Se o computador for da empresa ou da escola, fale antes com o responsável pela "
+            "informática. Esta ferramenta precisa do modo administrador."))
+        self.bt_chave = wx.Button(p, label="&Salvar a chave de recuperação...")
+        self.bt_off = wx.Button(p, label="&Desligar a criptografia")
+        self.bt_on = wx.Button(p, label="&Ligar (abre a tela do Windows)")
+        self.bt_atualizar = wx.Button(p, label="&Atualizar a situação")
+        self.bt_fechar = wx.Button(p, wx.ID_CANCEL, "&Fechar")
+        s = wx.BoxSizer(wx.VERTICAL)
+        s.Add(lbl, 0, wx.LEFT | wx.TOP, 8)
+        s.Add(self.lista, 0, wx.EXPAND | wx.ALL, 8)
+        s.Add(lbl_info, 0, wx.LEFT, 8)
+        s.Add(self.info, 1, wx.EXPAND | wx.ALL, 8)
+        l1 = wx.BoxSizer(wx.HORIZONTAL)
+        for b in (self.bt_chave, self.bt_off, self.bt_on):
+            l1.Add(b, 0, wx.RIGHT, 6)
+        s.Add(l1, 0, wx.LEFT | wx.BOTTOM, 8)
+        l2 = wx.BoxSizer(wx.HORIZONTAL)
+        for b in (self.bt_atualizar, self.bt_fechar):
+            l2.Add(b, 0, wx.RIGHT, 6)
+        s.Add(l2, 0, wx.LEFT | wx.BOTTOM, 8)
+        p.SetSizer(s)
+        self.lista.Bind(wx.EVT_LISTBOX, lambda e: self._botoes())
+        self.bt_chave.Bind(wx.EVT_BUTTON, self._salvar_chave)
+        self.bt_off.Bind(wx.EVT_BUTTON, self._desligar)
+        self.bt_on.Bind(wx.EVT_BUTTON, self._ligar)
+        self.bt_atualizar.Bind(wx.EVT_BUTTON, lambda e: self._ler())
+        self.Bind(wx.EVT_CLOSE, self._ao_fechar)
+        self.Bind(wx.EVT_BUTTON, self._ao_fechar, id=wx.ID_CANCEL)
+        self.lista.SetFocus()
+        self._ler()
+
+    def _ao_fechar(self, evt):
+        if self.ocupado:
+            leitor.falar("Aguarde, o Windows ainda está respondendo.")
+            return
+        self.EndModal(wx.ID_CANCEL)
+
+    def _atual(self):
+        i = self.lista.GetSelection()
+        return self.unidades[i] if 0 <= i < len(self.unidades) else None
+
+    def _botoes(self):
+        u = None if self.ocupado else self._atual()
+        self.bt_chave.Enable(bool(u and u.pode_salvar_chave()))
+        self.bt_off.Enable(bool(u and u.pode_desligar()))
+        self.bt_on.Enable(bool(u and u.pode_ligar()))
+        self.bt_atualizar.Enable(not self.ocupado)
+
+    def _executar(self, func, ao_fim):
+        """Roda func fora da janela e entrega o resultado em ao_fim."""
+        self.ocupado = True
+        # o foco sai do botao antes de ele ser desativado
+        self.lista.SetFocus()
+        self._botoes()
+
+        def trabalho():
+            r = func()
+            wx.CallAfter(fim, r)
+
+        def fim(r):
+            if not self:
+                return
+            self.ocupado = False
+            self._botoes()
+            ao_fim(r)
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _ler(self, depois=None):
+        u = self._atual()
+        letra = u.letra if u else None
+        if not self.lista.GetCount():
+            self.lista.Set(["Verificando a situação, aguarde..."])
+            self.lista.SetSelection(0)
+
+        def ao_fim(r):
+            estado, self.unidades, detalhe = r
+            if estado == "ok":
+                textos = [x.texto() for x in self.unidades]
+            else:
+                textos = [m.texto_estado_bitlocker(estado, detalhe)]
+            self.lista.Set(textos)
+            sel = next((i for i, x in enumerate(self.unidades) if x.letra == letra), 0)
+            self.lista.SetSelection(sel)
+            self._botoes()
+            if depois:
+                depois(textos[sel])
+            else:
+                leitor.falar(". ".join(textos))
+        self._executar(m.estado_bitlocker, ao_fim)
+
+    # --- desligar -----------------------------------------------------
+
+    def _desligar(self, evt):
+        u = self._atual()
+        if not u or self.ocupado:
+            return
+        if not perguntar(
+                self, "Desligar a criptografia da unidade %s?\n\nNenhum arquivo é apagado, mas "
+                      "quem pegar o computador vai conseguir ler o disco. Pode demorar horas; o "
+                      "Windows trabalha sozinho e você pode continuar usando o computador.\n\n"
+                      "Se o computador for da empresa ou da escola, fale antes com o "
+                      "responsável." % u.letra[0], "&Sim, desligar"):
+            return
+        letra = u.letra
+        leitor.falar("Aguarde, enviando o pedido ao Windows.")
+        self._executar(lambda: m.desligar_bitlocker(letra),
+                       lambda r: self._desligado(letra, r))
+
+    def _desligado(self, letra, r):
+        ok, msg = r
+        if not ok:
+            aviso(self, "Não foi possível desligar a criptografia da unidade %s. %s" %
+                  (letra[0], msg), wx.ICON_ERROR)
+            self._ler()
+            return
+        texto = "O Windows começou a desligar a criptografia da unidade %s." % letra[0]
+        m.gravar_registro(["", "=== BitLocker em %s ===" % time.strftime("%d/%m/%Y %H:%M"),
+                           texto])
+        self._ler(depois=lambda atual: aviso(
+            self, texto + " Você já pode fechar o LS Cleaner. Para acompanhar, abra esta "
+                          "janela e use Atualizar a situação.\n\n" + atual))
+
+    # --- ligar --------------------------------------------------------
+
+    def _ligar(self, evt):
+        leitor.falar("Abrindo a tela do Windows.")
+        if not m.abrir_tela_bitlocker():
+            aviso(self, "Não foi possível abrir a tela do Windows. Procure por BitLocker, ou "
+                        "por Criptografia do dispositivo, no menu Iniciar.", wx.ICON_ERROR)
+
+    # --- chave --------------------------------------------------------
+
+    def _salvar_chave(self, evt):
+        u = self._atual()
+        if not u or self.ocupado:
+            return
+        letra = u.letra
+        leitor.falar("Aguarde, lendo a chave.")
+        self._executar(lambda: m.chaves_bitlocker(letra),
+                       lambda r: self._chave_lida(letra, r))
+
+    def _chave_lida(self, letra, r):
+        chaves, erro = r
+        if erro:
+            aviso(self, "Não foi possível ler a chave da unidade %s. %s" % (letra[0], erro),
+                  wx.ICON_ERROR)
+            return
+        if not chaves:
+            aviso(self, "A unidade %s ainda não tem uma chave de recuperação de 48 números. "
+                        "Isso acontece quando a criptografia não foi ativada até o fim. Use o "
+                        "botão Ligar para abrir a tela do Windows, que cria a chave." % letra[0])
+            return
+        caminho = self._escolher_arquivo(letra)
+        if not caminho:
+            return
+        texto = m.texto_arquivo_chave(letra, chaves, os.environ.get("COMPUTERNAME", ""),
+                                      time.strftime("%d/%m/%Y %H:%M"))
+        try:
+            m.salvar_chave_bitlocker(caminho, texto)
+        except OSError as e:
+            aviso(self, "A chave NÃO foi salva: %s." % e, wx.ICON_ERROR)
+            return
+        m.gravar_registro(["", "=== BitLocker em %s ===" % time.strftime("%d/%m/%Y %H:%M"),
+                           "Chave de recuperação da unidade %s salva em arquivo." % letra[0]])
+        aviso(self, "Chave de recuperação da unidade %s salva em:\n%s\n\nGuarde uma cópia fora "
+                    "deste computador, e não mostre para quem você não confia." %
+              (letra[0], caminho))
+
+    def _escolher_arquivo(self, letra):
+        nome = "Chave BitLocker %s %s.txt" % (letra[0], os.environ.get("COMPUTERNAME", ""))
+        while True:
+            dlg = wx.FileDialog(self, "Salvar a chave de recuperação", defaultFile=nome,
+                                wildcard="Arquivo de texto (*.txt)|*.txt",
+                                style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
+            r = dlg.ShowModal()
+            caminho = dlg.GetPath()
+            dlg.Destroy()
+            if r != wx.ID_OK:
+                return None
+            destino = os.path.splitdrive(os.path.realpath(caminho))[0].upper()
+            if not any(x.letra == destino and x.criptografada() for x in self.unidades):
+                return caminho
+            if perguntar(self, "Atenção: a unidade %s também está criptografada. Se o Windows "
+                               "pedir a chave ao ligar, você não vai conseguir abrir este "
+                               "arquivo. O melhor é salvar num pen drive.\n\nSalvar aqui mesmo "
+                               "assim? Só faça isso se for copiar o arquivo para outro lugar "
+                               "depois." % destino[0], "&Sim, salvar aqui", "&Não, escolher outro"):
+                return caminho
+
+
+# ======================================================================
 # Sobre
 # ======================================================================
 
